@@ -39,8 +39,11 @@ class ProductContentTests(unittest.TestCase):
     def test_reviewed_facts_and_missing_measurements_stay_explicit(self):
         for key, review in CONTENT_REVIEWS.items():
             page = (ROOT / f'p-{key}.html').read_text()
-            self.assertIn(review['summary'], html.unescape(page))
-            self.assertIn('data-product-buying-guide=', page)
+            summary = re.search(r'<p class="pdp-summary">(.*?)</p>', page, re.S)
+            self.assertIsNotNone(summary, key)
+            self.assertEqual(review['summary'], html.unescape(summary.group(1)), key)
+            if any(review.get(field) for field in ('projectUse', 'selectionAdvice', 'variantSizeNotes')):
+                self.assertIn('data-product-buying-guide=', page)
         for key in ('yx605', 'cdk3075'):
             entry = next(e for e in self.entries if e['assetKey'] == key)
             self.assertNotIn('Size', public_specs(entry))

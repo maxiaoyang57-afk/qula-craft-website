@@ -27,6 +27,10 @@ CONTENT_REVIEWS = json.loads(
     (Path(__file__).resolve().parent / "data/pdp-content-review-20261110.json").read_text(encoding="utf-8")
 )
 
+CONTENT_REVIEWS.update(json.loads(
+    (Path(__file__).resolve().parent / "data/pdp-content-review-20261129-200-products.json").read_text(encoding="utf-8")
+))
+
 
 def is_generic_occasion_list(value):
     """A marketplace-wide holiday list does not establish this SKU's uses."""
