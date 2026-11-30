@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+const pageCopy = JSON.parse(readFileSync('assets/data/pdp-copy.json', 'utf8'));
 const manifest=JSON.parse(readFileSync('docs/product-batch-manifest-20261018-night.json','utf8'));
 const all=JSON.parse(readFileSync('assets/data/product-catalog.json','utf8')).categories.flatMap(c=>c.products);
 const categories={'keychain':'Keychains','resin-charms':'Resin Charms','polymer-clay-slices':'Polymer Clay Sprinkles','plastic-sequins':'Glitter & Fillers','plastic-beads':'Acrylic Beads','pvc-plastic-charms':'Other','jewelry-accessories':'Jewelry Accessories'};
@@ -8,7 +9,7 @@ test('night grouped SKUs connect galleries, exact searches and quote context',as
  for(const record of manifest.products){
   const p=all.find(p=>p.sku===record.sku);await page.goto(p.pdp,{waitUntil:'domcontentloaded'});
   await page.evaluate(()=>document.fonts.ready);
-  await expect(page.locator('h1')).toHaveText(p.title);
+  await expect(page.locator('h1')).toHaveText(pageCopy[p.pdp.slice(2, -5)].displayTitle);
   const viewportWidth=page.viewportSize().width;
   const checkWidth=async()=>{
    const layout=await page.evaluate(()=>({width:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.right>document.documentElement.clientWidth+1&&getComputedStyle(e).position!=='fixed'&&!e.closest('.gallery-row,.nav-dropdown')}).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,80)})).slice(0,8)}));

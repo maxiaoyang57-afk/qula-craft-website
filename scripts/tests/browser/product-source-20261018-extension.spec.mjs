@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+const pageCopy = JSON.parse(readFileSync('assets/data/pdp-copy.json', 'utf8'));
 const manifest=JSON.parse(readFileSync('docs/product-batch-manifest-20261018-extension.json','utf8'));
 const all=JSON.parse(readFileSync('assets/data/product-catalog.json','utf8')).categories.flatMap(c=>c.products);
 const categories={'resin-charms':'Resin Charms','polymer-clay-slices':'Polymer Clay Sprinkles','plastic-sequins':'Glitter & Fillers','plastic-beads':'Acrylic Beads','pvc-plastic-charms':'Other','jewelry-accessories':'Jewelry Accessories'};
@@ -7,7 +8,7 @@ test('extension SKUs connect galleries, exact searches and quote context',async(
  await page.route('**/formsubmit.co/**',r=>r.abort());await page.route('**/api/inquiry',r=>r.abort());
  for(const record of manifest.products){
   const p=all.find(p=>p.sku===record.sku);await page.goto(p.pdp,{waitUntil:'domcontentloaded'});
-  await expect(page.locator('h1')).toHaveText(p.title);
+  await expect(page.locator('h1')).toHaveText(pageCopy[p.pdp.slice(2, -5)].displayTitle);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const images=page.locator('.gallery-main img,.gallery-row img');await expect(images).toHaveCount(3);
   for(let i=0;i<3;i++){await images.nth(i).scrollIntoViewIfNeeded();await expect.poll(()=>images.nth(i).evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);}
