@@ -1,5 +1,6 @@
 import { test, expect } from 'playwright/test';
 import { readFileSync } from 'node:fs';
+const pageCopy = JSON.parse(readFileSync('assets/data/pdp-copy.json', 'utf8'));
 const manifest = JSON.parse(readFileSync('docs/product-batch-manifest-20261102-monica-37.json', 'utf8'));
 const products = JSON.parse(readFileSync('assets/data/product-catalog.json', 'utf8')).categories.flatMap(c => c.products);
 
@@ -13,7 +14,7 @@ test('Thirty-seventh Monica batch keeps all three images, exact SKU search and i
   for (const record of manifest.products) {
     const product = products.find(p => p.sku === record.sku);
     await page.goto(product.pdp, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('h1')).toHaveText(product.title);
+    await expect(page.locator('h1')).toHaveText(pageCopy[product.pdp.slice(2, -5)].displayTitle);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const images = page.locator('.gallery-main img,.gallery-row img');
     await expect(images).toHaveCount(3);
