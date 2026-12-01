@@ -1,0 +1,42 @@
+name: GSC Growth Live Preview
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/data/gsc-growth*'
+      - 'scripts/apply_gsc_growth.py'
+      - 'scripts/tests/browser/gsc-growth-20261130.spec.mjs'
+      - 'scripts/resolve-growth-preview.mjs'
+      - 'playwright.growth-preview.config.mjs'
+      - '.github/workflows/gsc-growth-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: catalog-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve exact Preview
+        id: resolve
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/resolve-growth-preview.mjs
+      - name: Install browser runtime
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Check live pages and inquiry identity
+        env:
+          GROWTH_PREVIEW_URL: ${{ steps.resolve.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npx playwright test --config playwright.growth-preview.config.mjs

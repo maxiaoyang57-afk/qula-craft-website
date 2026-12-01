@@ -1,5 +1,10 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
+test.beforeEach(async({context})=>{
+ const origin=process.env.GROWTH_PREVIEW_URL;
+ const secret=process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+ if(origin&&secret)await context.route(origin+'/**',route=>route.continue({headers:{...route.request().headers(),'x-vercel-protection-bypass':secret}}));
+});
 const rows=JSON.parse(readFileSync('scripts/data/gsc-growth-177-20261130.json','utf8'));
 const guidance=JSON.parse(readFileSync('scripts/data/growth-category-guidance.json','utf8'));
 for(const [slug,g] of Object.entries(guidance))test('GSC category and inquiry '+slug,async({page,context})=>{
