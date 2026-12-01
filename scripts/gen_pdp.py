@@ -381,3 +381,7 @@ update_existing_pages()
 
 from apply_catalog_scope import apply_scope
 apply_scope()
+
+# Preserve the reviewed GSC-priority content after regeneration.
+from apply_gsc_growth import apply as apply_gsc_growth
+apply_gsc_growth()
