@@ -1,0 +1,44 @@
+import json,re,unittest,hashlib
+from pathlib import Path
+from collections import Counter
+ROOT=Path(__file__).resolve().parents[2]
+class GrowthTests(unittest.TestCase):
+ @classmethod
+ def setUpClass(cls):
+  cls.rows=json.loads((ROOT/'scripts/data/gsc-growth-177-20261130.json').read_text())
+  cls.entries={e['assetKey']:e for e in json.loads((ROOT/'assets/data/pdp-data.json').read_text())}
+ def test_scope(self):
+  self.assertEqual(len(self.rows),177)
+  counts=Counter(r['category'] for r in self.rows)
+  self.assertEqual(len(counts),9)
+  self.assertEqual(counts['pvc-plastic-charms'],17)
+  self.assertTrue(all(n==20 for k,n in counts.items() if k!='pvc-plastic-charms'))
+ def test_product_identity_and_semantics(self):
+  for r in self.rows:
+   with self.subTest(key=r['key']):
+    name='p-'+r['key']+'.html';text=(ROOT/name).read_text()
+    self.assertNotRegex(text,r'<meta[^>]+name="robots"[^>]+noindex')
+    self.assertIn('rel="canonical" href="https://www.qulacrafts.com/'+name+'"',text)
+    obj=json.loads(re.search(r'<script type="application/ld\+json" data-growth-entity="true">(.*?)</script>',text,re.S)[1])
+    self.assertEqual(obj['about']['identifier'],self.entries[r['key']]['sku'])
+    self.assertEqual(obj['description'],r['metaDescription'])
+    self.assertEqual(text.count('data-growth-related='),1)
+    self.assertIn('quote.html?',text)
+ def test_bingsu_and_no_hole_facts(self):
+  rows={r['key']:r for r in self.rows}
+  self.assertNotIn('Stringing',rows['ym377']['metaTitle'])
+  for key in ['ym109','ym109-2']:
+   self.assertIn('Tube',rows[key]['title'])
+   self.assertNotIn('Size',self.entries[key]['specs'])
+   self.assertIn('data-product-identity=',(ROOT/f'p-{key}.html').read_text())
+  self.assertEqual(self.entries['monica-ym109-2']['specs']['Size'],'2*3mm')
+ def test_links(self):
+  for path in ROOT.glob('*.html'):
+   for block in re.findall(r'<!-- growth-[\w-]+:start -->(.*?)<!-- growth-[\w-]+:end -->',path.read_text(),re.S):
+    for dest in re.findall(r'href="([^"]+)"',block):self.assertTrue((ROOT/dest).is_file(),(path.name,dest))
+ def test_protected_sources(self):
+  baseline=json.loads((ROOT/'docs/gsc-growth-baseline-20261130.json').read_text())
+  for name,sha in baseline['files'].items():self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),sha)
+  cat=json.loads((ROOT/'assets/data/product-catalog.json').read_text())
+  self.assertEqual(sorted(p['pdp'] for c in cat['categories'] for p in c['products']),baseline['publicPages'])
+if __name__=='__main__':unittest.main()

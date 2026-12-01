@@ -1,0 +1,45 @@
+name: Render reviewed GSC growth changes
+on:
+  push:
+    branches: [codex/qula-gsc-growth-20261201]
+    paths:
+      - 'scripts/apply_gsc_growth.py'
+      - 'scripts/prepare_gsc_review.py'
+      - 'scripts/data/gsc-growth-titles-20261130.txt'
+      - 'scripts/data/growth-category-guidance.json'
+      - '.github/workflows/render-gsc-review.yml'
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/qula-gsc-growth-20261201
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow
+      - name: Render and verify reviewed pages
+        run: |
+          python scripts/prepare_gsc_review.py
+          python scripts/apply_gsc_growth.py
+          npm ci --ignore-scripts
+          npm run build
+          python -m unittest discover -s scripts/tests -p 'test_*.py'
+          python scripts/gates_full.py
+          node --test scripts/tests/*.test.mjs scripts/tests/clarity-consent.test.cjs scripts/tests/mobile-browse.test.cjs
+      - name: Preserve tested rendered changes on the review branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add '*.html' assets/data scripts docs llms-full.txt sitemap.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "Render and verify 177 GSC-priority products"
+            git push origin HEAD:codex/qula-gsc-growth-20261201
+          fi
