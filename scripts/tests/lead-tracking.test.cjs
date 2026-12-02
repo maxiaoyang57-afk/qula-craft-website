@@ -246,3 +246,25 @@ test('cancelled contact submission is not marked as pending', async () => {
     assert.equal(await f.page.evaluate(() => sessionStorage.getItem('qula_pending_inquiry_v1')), null);
   } finally { await f.context.close(); }
 });
+
+test('shortlist selection links the confirmed inquiry to a consented catalog SKU', async () => {
+  const {page, context, origin} = await fixture();
+  try {
+    await page.goto(origin + '/polymer-clay-sprinkles.html');
+    await page.locator('[data-analytics-accept]').click();
+    await preventTestNavigation(page);
+    await page.locator('[data-catalog-shortlist] a[href="p-yx076.html"]').click();
+    assert.equal((await buyingClicks(page)).at(-1).params.link_location, 'catalog_shortlist');
+    await page.goto(origin + '/p-yx076.html');
+    await page.locator('.pdp-cta a.btn-primary').click();
+    assert.equal(await page.locator('#hiddenSku').inputValue(), 'YX076');
+    assert.equal(await fillAndSubmit(page), true);
+    await page.waitForFunction(() => window.__nativePosts.length === 1);
+    const attempt = await page.evaluate(() => [...window.dataLayer].find(e => e[1] === 'inquiry_submit_attempt')[2]);
+    assert.equal(attempt.item_id, 'YX076');
+    await page.goto(origin + '/thank-you.html');
+    assert.equal((await leads(page))[0].item_id, 'YX076');
+  } finally {
+    await context.close();
+  }
+});
