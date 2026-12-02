@@ -1,7 +1,7 @@
 """Apply the GSC-priority review; preserve source facts and commercial URL identity."""
 import html,json,re,subprocess
 from pathlib import Path
-from urllib.parse import quote, unquote_plus
+from urllib.parse import parse_qs, quote, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://www.qulacrafts.com/'
 TITLES=dict(l.split('|',1) for l in (ROOT/'scripts/data/gsc-growth-titles-20261130.txt').read_text().splitlines() if l)
@@ -17,14 +17,17 @@ def heading(path):
  return re.sub('<[^>]+>','',html.unescape(re.search(r'<h1[^>]*>(.*?)</h1>',(ROOT/path).read_text(),re.S)[1])).strip()
 def sync_inquiry_title(text, sku, title):
     """Keep the selected product title consistent in the quotation and basket."""
+    def update_link(match):
+        href = match[0]
+        params = parse_qs(urlsplit(html.unescape(href)).query)
+        if params.get('sku') != [sku] or not params.get('product'):
+            return href
+        prefix = sku + ' ' if params['product'][0].startswith(sku + ' ') else ''
+        return re.sub(r'((?:[?&]|&amp;)product=)([^&"#]+)',
+                      lambda m: m[1] + quote(prefix + title, safe=''), href, count=1)
+    text = re.sub(r'quote\.html\?[^"<>\s]+', update_link, text)
     def update_panel(match):
-        panel = match.group()
-        def update_product(parameter):
-            previous = unquote_plus(parameter[2])
-            prefix = sku + ' ' if previous.startswith(sku + ' ') else ''
-            return parameter[1] + quote(prefix + title, safe='')
-        panel = re.sub(r'((?:[?&]|&amp;)product=)([^&"#]+)', update_product, panel)
-        return re.sub(r'data-title="[^"]*"', lambda _: 'data-title="' + html.escape(title) + '"', panel)
+        return re.sub(r'data-title="[^"]*"', lambda _: 'data-title="' + html.escape(title) + '"', match[0])
     return re.sub(r'<div class="pdp-cta"[^>]*>.*?</div>', update_panel, text, count=1, flags=re.S)
 
 def apply():
@@ -49,6 +52,8 @@ def apply():
   assert len(mt)<=72,(key,mt)
   copies[key].update(displayTitle=title,metaTitle=mt,metaDescription=desc)
   for f in ['title','titleFull','titleShort']:p[f]=title
+  if p.get('inquiryUrl'):
+   p['inquiryUrl']=sync_inquiry_title(p['inquiryUrl'],e['sku'],title)
   p['imageAlt']=e['sku']+' '+title
   path=ROOT/('p-'+key+'.html');text=path.read_text()
   text=text.replace(E(old,quote=True),E(title,quote=True)).replace(quote(old,safe=''),quote(title,safe=''))
