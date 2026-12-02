@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
-const quoteSelector = '.pdp-cta a[href^="quote.html?"], .pdp-cta a[href^="quote.html#rfq:"]';
+const quoteSelector = '.pdp-cta a.btn-primary[href*="quote.html"]';
 function quoteParams(href) {
  const url = new URL(href, 'https://www.qulacrafts.com');
  return url.hash.startsWith('#rfq:') ? new URLSearchParams(url.hash.slice(5)) : url.searchParams;
