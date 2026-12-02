@@ -1,5 +1,6 @@
 """Apply the GSC-priority review; preserve source facts and commercial URL identity."""
 import html,json,re,subprocess
+from catalog_shortlists import CATEGORIES, PRODUCTS, shortlist
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
@@ -48,6 +49,7 @@ def apply():
   if len(desc)>160:desc=title+'. Confirm packing and request a wholesale quotation.'
   if key=='ym109':desc='Iridescent PET bingsu tube beads for slime, SKU YM109. Compare the original product photos; confirm tube dimensions and current packing by inquiry.'
   if key=='ym109-2':desc='PET bingsu tube beads for slime, legacy YM109 reference. Keep this product photo with your inquiry; confirm dimensions and selected packing.'
+  if key in PRODUCTS:desc=PRODUCTS[key][3]
   assert 80<=len(desc)<=160,(key,len(desc))
   assert len(mt)<=72,(key,mt)
   copies[key].update(displayTitle=title,metaTitle=mt,metaDescription=desc)
@@ -100,6 +102,11 @@ def apply():
   path=ROOT/g[0];cat=next(c for c in catalog['categories'] if c['slug']==slug)
   block='<section class="section" data-growth-category="'+slug+'"><div class="container"><h2>'+E(g[1])+'</h2><p>'+E(g[2])+'</p><p><a href="'+g[3]+'">'+E(heading(g[3]))+'</a></p></div></section>'
   text=section(path.read_text(),'growth-category',block)
+  if slug in CATEGORIES:
+   # Place the comparison between the category hero and the catalog.
+   text=re.sub(r'<section class="section" data-catalog-shortlist="[^"]+">.*?</section>', '',text,flags=re.S)
+   hero=text.index('</section>',text.index('<main'))+len('</section>')
+   text=text[:hero]+shortlist(slug,entries)+text[hero:]
   def schema(m):
    obj=json.loads(m[1])
    if obj.get('@type')!='ItemList':return m[0]
@@ -122,9 +129,11 @@ def apply():
  path.write_text(text)
  changed={p.name for p in ROOT.glob('*.html') if p.read_text()!=oldfiles[p.name]}
  path=ROOT/'sitemap.xml';text=path.read_text()
- for name in changed:
-  pattern=r'(<url>\s*<loc>'+re.escape(BASE+name)+r'</loc>.*?<lastmod>)[^<]+(</lastmod>)'
-  text=re.sub(pattern,lambda m:m[1]+'2026-12-01'+m[2],text,flags=re.S)
+ pilot_pages={GUIDANCE[slug][0] for slug in CATEGORIES} | {'p-'+key+'.html' for key in PRODUCTS} | {'guide-bingsu-beads-slime-fillers.html'}
+ for name in changed | pilot_pages:
+  pattern=r'(<url>\s*<loc>'+re.escape(BASE+name)+r'</loc>.*?<lastmod>)([^<]+)(</lastmod>)'
+  updated='2026-12-02' if name in pilot_pages else '2026-12-01'
+  text=re.sub(pattern,lambda m:m[1]+max(m[2],updated)+m[3],text,flags=re.S)
  for row in rows:
   e=entries[row['key']]
   pattern=r'<url>\s*<loc>'+re.escape(BASE+'p-'+row['key']+'.html')+r'</loc>.*?</url>'
