@@ -1,7 +1,7 @@
 """Apply the GSC-priority review; preserve source facts and commercial URL identity."""
 import html,json,re,subprocess
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote_plus
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://www.qulacrafts.com/'
 TITLES=dict(l.split('|',1) for l in (ROOT/'scripts/data/gsc-growth-titles-20261130.txt').read_text().splitlines() if l)
@@ -15,6 +15,18 @@ def meta(text,key,val):
  return re.sub(r'(<meta\b[^>]*(?:name|property)="'+re.escape(key)+r'"[^>]*content=")[^"]*(")',lambda m:m[1]+E(val,quote=True)+m[2],text,count=1)
 def heading(path):
  return re.sub('<[^>]+>','',html.unescape(re.search(r'<h1[^>]*>(.*?)</h1>',(ROOT/path).read_text(),re.S)[1])).strip()
+def sync_inquiry_title(text, sku, title):
+    """Keep the selected product title consistent in the quotation and basket."""
+    def update_panel(match):
+        panel = match.group()
+        def update_product(parameter):
+            previous = unquote_plus(parameter[2])
+            prefix = sku + ' ' if previous.startswith(sku + ' ') else ''
+            return parameter[1] + quote(prefix + title, safe='')
+        panel = re.sub(r'((?:[?&]|&amp;)product=)([^&"#]+)', update_product, panel)
+        return re.sub(r'data-title="[^"]*"', lambda _: 'data-title="' + html.escape(title) + '"', panel)
+    return re.sub(r'<div class="pdp-cta"[^>]*>.*?</div>', update_panel, text, count=1, flags=re.S)
+
 def apply():
  entries={e['assetKey']:e for e in json.loads((ROOT/'assets/data/pdp-data.json').read_text())}
  copies=json.loads((ROOT/'assets/data/pdp-copy.json').read_text())
@@ -40,6 +52,7 @@ def apply():
   p['imageAlt']=e['sku']+' '+title
   path=ROOT/('p-'+key+'.html');text=path.read_text()
   text=text.replace(E(old,quote=True),E(title,quote=True)).replace(quote(old,safe=''),quote(title,safe=''))
+  text=sync_inquiry_title(text,e['sku'],title)
   text=re.sub(r'<title>.*?</title>',lambda _:'<title>'+E(mt)+'</title>',text,count=1,flags=re.S)
   text=re.sub(r'(<h1[^>]*>).*?(</h1>)',lambda m:m[1]+E(title)+m[2],text,count=1,flags=re.S)
   for n,v in [('description',desc),('og:title',mt),('twitter:title',mt),('og:description',desc),('twitter:description',desc)]:text=meta(text,n,v)
