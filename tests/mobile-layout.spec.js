@@ -31,9 +31,15 @@ test('bulk keychain guide compares finished items and components with exact inqu
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-      await card.locator(`[data-guide-quote="${sku}"]`).click();
+      const quote = card.locator(`[data-guide-quote="${sku}"]`);
+      const selection = inquiryParams(new URL(await quote.getAttribute('href'), baseURL));
+      const normalizeDimensions = title => title.replace(/(\d)\s*[x×]\s*(?=\d)/gi, '$1 × ');
+      expect(normalizeDimensions(selection.get('product'))).toBe(
+        normalizeDimensions(guideProducts.find(p => p.sku === sku).title)
+      );
+      await quote.click();
       await expect(page.locator('[name="selected_sku"]')).toHaveValue(sku);
-      await expect(page.locator('#pPreviewTitle')).toHaveText(guideProducts.find(p => p.sku === sku).title);
+      await expect(page.locator('#pPreviewTitle')).toHaveText(selection.get('product'));
       await expect(page.locator('#pPreviewImg')).toBeVisible();
       await expect(page.locator('select[name="product"]')).toHaveValue(sku === 'YA425' ? 'Acrylic Beads' : 'Keychains');
       await page.goto(baseURL + guide);

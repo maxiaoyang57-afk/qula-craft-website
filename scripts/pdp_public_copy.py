@@ -117,7 +117,13 @@ def clean_public_text(value: str) -> str:
     return text
 
 
+GROWTH_REVIEWS = {r['key']: r for r in json.loads(
+    (Path(__file__).resolve().parent / 'data/gsc-growth-177-20261130.json').read_text()
+)} if (Path(__file__).resolve().parent / 'data/gsc-growth-177-20261130.json').exists() else {}
+
 def public_title(entry: dict) -> str:
+    if entry['assetKey'] in GROWTH_REVIEWS:
+        return GROWTH_REVIEWS[entry['assetKey']]['title']
     sku = entry["sku"]
     if sku in PUBLIC_TITLE_OVERRIDES:
         return PUBLIC_TITLE_OVERRIDES[sku]
@@ -131,6 +137,8 @@ def public_title(entry: dict) -> str:
 
 
 def meta_title(entry: dict, display_title: str) -> str:
+    if entry['assetKey'] in GROWTH_REVIEWS:
+        return GROWTH_REVIEWS[entry['assetKey']]['metaTitle']
     if entry["assetKey"] in PUBLIC_META_TITLE_OVERRIDES_BY_ASSET:
         return PUBLIC_META_TITLE_OVERRIDES_BY_ASSET[entry["assetKey"]]
     verified = clean_public_text(entry.get("metaTitle", ""))
@@ -149,6 +157,8 @@ def normalize_moq(value: str) -> str:
 
 def meta_description(entry: dict, display_title: str, verified_overrides: dict) -> str:
     sku = entry["sku"]
+    if entry['assetKey'] in GROWTH_REVIEWS:
+        return GROWTH_REVIEWS[entry['assetKey']]['metaDescription']
     if entry["assetKey"] in PRODUCT_DETAILS:
         return f"{PRODUCT_DETAILS[entry['assetKey']]} Wholesale enquiries: {sku}."
     if entry["assetKey"] in PUBLIC_DESCRIPTION_OVERRIDES_BY_ASSET:
@@ -225,4 +235,6 @@ def public_specs(entry: dict) -> dict:
     if is_generic_occasion_list(specs.get("Application", "")):
         specs.pop("Application")
     specs.update(CONTENT_REVIEWS.get(entry.get("assetKey"), {}).get("specOverrides", {}))
+    if entry.get('assetKey') == 'ym109' and specs.get('Product Type') == 'Badge & Emblem':
+        specs.pop('Product Type')
     return specs

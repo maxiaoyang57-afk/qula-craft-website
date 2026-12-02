@@ -1,0 +1,65 @@
+{
+  "slime-charms": [
+    "slime-charms.html",
+    "Choose slime charms by texture and motif",
+    "Choose the focal decoration first, then compare the smaller slices and fillers around it. A mixed pack can contain different materials and sizes; check the actual assortment before planning a fixed number of pieces per jar. Test a sample in your own slime base for color transfer and texture before scaling the recipe.",
+    "guide-slime-business-supply-checklist.html",
+    "guide-clay-slices-vs-resin-charms-slime.html"
+  ],
+  "polymer-clay-slices": [
+    "polymer-clay-sprinkles.html",
+    "Compare clay slices, sprinkles and shaped pieces",
+    "Flat slices, long sprinkles and cube-shaped pieces create different layouts. Start with the motif and available surface area, then compare the listed size and pack weight on each product page. A weight-based pack does not establish a piece count. For shaker cards or nail layouts, check a sample against the depth of the finished design.",
+    "guide-polymer-clay-sprinkles-bulk.html",
+    "blog-strawberry-polymer-clay-slices.html"
+  ],
+  "plastic-sequins": [
+    "glitter-sequins-fillers.html",
+    "Flat sequins or bingsu tubes: choose the right shape",
+    "Flat confetti, sewing sequins and bingsu tubes serve different projects. Check the shape and whether holes are explicitly listed before choosing a fixing method. For slime, test the selected filler in your base; for shaker designs, compare its thickness with the cavity. YM109 references describe PET tubes, while YM109-2 is a separately identified product.",
+    "guide-bingsu-beads-slime-fillers.html",
+    "guide-diy-craft-kit-components.html"
+  ],
+  "resin-charms": [
+    "resin-charms.html",
+    "Select resin flatbacks for your craft surface",
+    "For a phone case, hair accessory or frame, compare the charm footprint with the clear space on the base. A flatback is not automatically a drilled bead or a self-adhesive decoration. Use the product photograph and stated dimensions to plan spacing, then test your selected adhesive and base together. Ask for the exact assortment when several designs appear in one photo.",
+    "guide-ready-made-resin-charms-diy-projects.html",
+    "blog-diy-phone-case-charms.html"
+  ],
+  "pvc-plastic-charms": [
+    "pvc-plastic-charms.html",
+    "Choose miniature food and figures by construction",
+    "Mini fruit slices, food models and figures vary in material, depth and backing. Read the individual material field instead of assuming every item in this category has the same composition. Match the footprint to your display or craft base, and confirm the fixing method where no hole or fitting is documented. Decorative food models are not edible.",
+    "guide-decoden-supplies.html",
+    "blog-miniature-garden-resin-charms.html"
+  ],
+  "plastic-beads": [
+    "acrylic-beads.html",
+    "Separate stringing beads from no-hole acrylic fillers",
+    "This collection includes drilled beads, half-hole pieces and decorations without holes. Choose by the attachment you need before comparing color and shape. A no-hole turtle or filler gem cannot be threaded as supplied. For stringing, compare the documented hole diameter with your cord; for displays and slime, compare the size and weight of a physical sample.",
+    "guide-bingsu-beads-slime-fillers.html",
+    "guide-diy-craft-kit-components.html"
+  ],
+  "beads-for-pens": [
+    "beads-for-pens.html",
+    "Check the hole before choosing a focal bead for a pen",
+    "A bead listed in this category is a design candidate, not a guarantee of fit with every pen blank. Compare hole diameter, hole direction and bead length with the usable rod space. A visible hole alone does not establish clearance. Choose a focal bead and spacers, then request a fit check using your actual pen blank before ordering a production quantity.",
+    "guide-beadable-pen-beads.html",
+    "blog-beadable-pen-bead-size-guide.html"
+  ],
+  "keychain": [
+    "keychain.html",
+    "Compare finished keychains with assembly components",
+    "Decide whether you need a finished keychain or a charm-and-hardware combination. Check whether listed dimensions describe the decoration or the complete assembly; ask when that distinction is not supplied. For bag styling, compare the hanging length and clasp opening with the handle or attachment point. Keep the chosen design and hardware photo together in your inquiry.",
+    "guide-buy-keychains-in-bulk.html",
+    "blog-bag-charm-size-guide.html"
+  ],
+  "jewelry-accessories": [
+    "jewelry-accessories.html",
+    "Match jewelry findings to the connection and finish",
+    "Choose clasps, connector chains, pendants or packaging according to the part you are completing. Check the opening, ring size or attachment direction against the adjoining component. Color names and photographs do not establish plating composition or wear performance. Confirm the selected finish and packing with a sample when assembling a coordinated range.",
+    "guide-craft-supply-packaging.html",
+    "blog-how-to-make-beaded-bag-charm.html"
+  ]
+}
