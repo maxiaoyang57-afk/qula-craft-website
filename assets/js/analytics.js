@@ -125,6 +125,7 @@
     if(link.closest('.mobile-cta-bar'))area='mobile_cta';
     else if(link.closest('header, nav'))area='navigation';
     else if(link.closest('footer'))area='footer';
+    else if(link.closest('[data-catalog-shortlist]'))area='catalog_shortlist';
     else if(link.closest('.product-card, .product-card-v2, [data-product-card]'))area='product_card';
     else if(link.closest('.pdp-cta, .page-hero, .hero'))area='hero';
     var source=/^\/[a-z0-9._/-]*$/i.test(location.pathname)?location.pathname:'/';
@@ -147,12 +148,22 @@
   // Dedicated quote forms can abort after the submit event while preparing attachments;
   // those forms mark the pending inquiry only immediately before the native POST.
   var LEAD_MARKER='qula_pending_inquiry_v1';
+  var shortlistSkus=['RW25888','RW25840','YX076','YX165'];
+  function allowProductAttribution(){
+    return readConsent()==='granted' && window.navigator.globalPrivacyControl!==true && window.navigator.doNotTrack!=='1';
+  }
+  function shortlistSku(form){
+    if(!allowProductAttribution() || !form || form.id!=='inquiryForm')return '';
+    var selected=form.querySelector('#hiddenSku');
+    return selected && shortlistSkus.includes(selected.value) ? selected.value : '';
+  }
   function markPendingInquiry(form){
     try{
       sessionStorage.setItem(LEAD_MARKER,JSON.stringify({
         ts:Date.now(),
         page:location.pathname,
-        form_id:form&&form.id||''
+        form_id:form&&form.id||'',
+        shortlist_sku:shortlistSku(form)
       }));
     }catch(e){}
   }
@@ -164,7 +175,10 @@
   document.addEventListener('submit',function(e){
     var f=e.target;
     if(f&&f.getAttribute&&(f.getAttribute('action')||'').indexOf('formsubmit')>-1){
-      gtag('event','inquiry_submit_attempt',{page:location.pathname,form_id:f.id||''});
+      var attempt={page:location.pathname,form_id:f.id||''};
+      var selected=shortlistSku(f);
+      if(selected)attempt.item_id=selected;
+      gtag('event','inquiry_submit_attempt',attempt);
       if(f.id!=='inquiryForm'&&f.id!=='inquiryFormHome') {
         // Wait for form handlers to finish before marking a native submission.
         queueMicrotask(function(){if(!e.defaultPrevented)markPendingInquiry(f);});
@@ -185,6 +199,7 @@
           lead_type:'wholesale_inquiry',
           lead_status:'confirmed_return'
         };
+        if(allowProductAttribution() && shortlistSkus.includes(pending.shortlist_sku))params.item_id=pending.shortlist_sku;
         // One confirmed thank-you return equals one GA4 lead conversion.
         gtag('event','generate_lead',params);
       }
