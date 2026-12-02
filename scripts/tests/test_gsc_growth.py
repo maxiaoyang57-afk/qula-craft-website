@@ -1,6 +1,8 @@
 import json,re,unittest,hashlib
 from pathlib import Path
 from collections import Counter
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
 ROOT=Path(__file__).resolve().parents[2]
 class GrowthTests(unittest.TestCase):
  @classmethod
@@ -32,6 +34,20 @@ class GrowthTests(unittest.TestCase):
    self.assertNotIn('Size',self.entries[key]['specs'])
    self.assertIn('data-product-identity=',(ROOT/f'p-{key}.html').read_text())
   self.assertEqual(self.entries['monica-ym109-2']['specs']['Size'],'2*3mm')
+ def test_reviewed_quote_links_keep_the_selected_product_name(self):
+  catalog=json.loads((ROOT/'assets/data/product-catalog.json').read_text())
+  products={p['pdp']:p for category in catalog['categories'] for p in category['products']}
+  for row in self.rows:
+   with self.subTest(key=row['key']):
+    filename='p-'+row['key']+'.html'
+    links=re.findall(r'href="(quote\.html\?[^"]+)"',(ROOT/filename).read_text())
+    if products[filename].get('inquiryUrl'):
+     links.append(products[filename]['inquiryUrl'])
+    selections=[parse_qs(urlsplit(unescape(link)).query) for link in links]
+    names=[params['product'][0] for params in selections if params.get('sku')==[row['sku']] and params.get('product')]
+    accepted={row['title'],row['sku']+' '+row['title']}
+    self.assertTrue(names)
+    self.assertTrue(set(names)<=accepted,(row['key'],names))
  def test_links(self):
   for path in ROOT.glob('*.html'):
    for block in re.findall(r'<!-- growth-[\w-]+:start -->(.*?)<!-- growth-[\w-]+:end -->',path.read_text(),re.S):
