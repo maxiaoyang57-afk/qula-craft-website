@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { transform } from 'esbuild';
 import { renderResinCardSpecs } from './resin-card-specs.mjs';
 import { buildResinPages } from './resin-pagination.mjs';
+import { categoryBriefs, renderBuyingBrief } from './product-buying-briefs.mjs';
 import { minify } from 'html-minifier-terser';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -99,6 +100,7 @@ const buyingRoutes = [
   ['jewelry-accessories', 'jewelry-accessories', 'List the hardware size, finish, attachment type and pieces per pack.'],
 ];
 const projectGuides = new Map([
+  ...categoryBriefs,
   ...['resin-charms', 'p-rw25888', 'p-rw25840'].map(page => [page + '.html', ['guide-decoden-supplies.html#paired-resin-kit', 'Compare loose and paired shell-and-starfish kit prices']]),
   ...['keychain', 'p-cdk080', 'p-cdk001890'].map(page => [page + '.html', ['guide-buy-keychains-in-bulk.html#retail-keychain-order', 'Compare loose wire rings and carded keychain orders']]),
 ]);
@@ -133,7 +135,7 @@ for (const name of htmlFiles) {
     const projectLink = project ? ' <a href="' + project[0] + '">' + project[1] + ' →</a>' : '';
     const note = '<aside class="container guide-note" aria-label="Wholesale ordering"><p><strong>' + label + '</strong> ' + route.advice + projectLink +
       ' <a href="resources.html#wholesale-order">Compare pricing, sample approval and delivery dates →</a></p></aside>';
-    html = html.slice(0, sectionEnd) + note + html.slice(sectionEnd);
+    html = html.slice(0, sectionEnd) + renderBuyingBrief(name, html) + note + html.slice(sectionEnd);
   }
 
   html = html.replace(/\bhref=(["'])([^"']+)\1/gi, (all, quote, url) => {
