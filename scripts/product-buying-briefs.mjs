@@ -3,7 +3,7 @@ const buyingBriefs = [
     "key": "czb25784",
     "category": "beads-for-pens",
     "question": "Will these vertical-hole bear beads fit my beadable pen?",
-    "select": "Check the widest part of your pen rod and the length left after spacers. Request a measured bore and bead height for CZB25784, then slide a resin bear onto your own blank and check which way its face points when the pen closes.",
+    "select": "Check the widest part of your pen rod and the length left after spacers. CZB25784 has a 2 mm bottom-center hole. Confirm bead height and try a sample on your own blank and check which way its face points when the pen closes.",
     "price": "List loose bears by color, or give the number of kits and bears per kit. Ask for the loose-bead unit price, any sorting or retail packing charge, and the cost of a fit sample.",
     "delivery": "Approve the fit on the intended rod before setting a packing date. Give your warehouse postal code and required arrival date so sample dispatch, bulk dispatch and transit can be quoted separately.",
     "application": "Pen kit fit sample and bulk bear bead pricing by color"
