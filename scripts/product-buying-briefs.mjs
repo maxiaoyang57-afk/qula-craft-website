@@ -11,8 +11,8 @@ const buyingBriefs = [
   {
     "key": "rx044",
     "category": "pvc-plastic-charms",
-    "question": "Will a 40 mm resin tangerine fit my miniature display?",
-    "select": "RX044 is a decorative resin citrus piece listed at 40 mm. Mark a 40 mm outline on your display or case, allow room around adjoining pieces and request a side view with thickness before approving the layout.",
+    "question": "Will a 40 × 24 mm resin tangerine fit my miniature display?",
+    "select": "RX044 is a decorative resin citrus piece measuring 40 × 24 mm. It is not edible. Mark a 40 × 24 mm outline on your display or case, allow room around adjoining pieces and request a side view with thickness before approving the layout.",
     "price": "Give the number of displays and pieces per display. Ask for the price per piece, pieces per bag, any counted-kit packing charge, and one sample for checking color, scale and the back surface.",
     "delivery": "Agree on packing that protects the visible face. Give the display launch date and warehouse postal code, and ask for the sample, packing and transit estimates before confirming the order.",
     "application": "Decorative resin tangerines for display kits: sample, counted packing and freight"

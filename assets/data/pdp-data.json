@@ -3636,7 +3636,9 @@
       "Application": "Art & Collectible, Wedding Decoration & Gift, Holiday Decoration & Gift, Souvenir, Home Decoration, Business Gift, April Fool's Day",
       "Feature": "Fashion",
       "Pattern": "Tangerine Slices",
-      "Product Type": "Figurine"
+      "Product Type": "Figurine",
+      "Size": "40 × 24 mm",
+      "Use": "For decorative use only. Not edible."
     },
     "images": [
       "https://s.alicdn.com/@sc04/kf/H1a00ab170b034c09a5ce529542e239d9I.jpg",
@@ -3651,7 +3653,8 @@
     "imagesLocal": [
       "assets/images/pdp/rx044/01.webp",
       "assets/images/pdp/rx044/02.webp",
-      "assets/images/pdp/rx044/03.webp"
+      "assets/images/pdp/rx044/03.webp",
+      "assets/images/pdp/rx044/rx044-40x24mm.webp"
     ],
     "fetchedAt": "2026-07-24T09:49:20Z",
     "pageTitle": "40mm Tangerine Slices Realistic Fruit Lifelike Orange Slice Cute Fruit Pvc Resin Miniatures For Dollhouse,Photoprop,Slime Diy - Buy Product on Alibaba.com",
