@@ -171,7 +171,7 @@ for (const file of files) {
   const h1 = decode((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
   const pageCanonicals = canonicalLinks(html);
   const canonical = pageCanonicals[0] || '';
-  const analyticsTags = html.match(/<script\s+src="assets\/js\/analytics\.js\?v=[^"]+"\s+defer><\/script>/gi) || [];
+  const analyticsTags = html.match(/<script\s+src="\/?assets\/js\/analytics\.js\?v=[^"]+"\s+defer><\/script>/gi) || [];
   const h1Count = (html.match(/<h1\b/gi) || []).length;
   const quoteOnly = /<b>(?:Quoted by pack and quantity|Wholesale pricing by quotation|Packaging &amp; MOQ)<\/b>/i.test(html);
   if (quoteOnlyFiles.has(file) && !quoteOnly) {
