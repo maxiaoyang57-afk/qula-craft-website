@@ -98,6 +98,10 @@ const buyingRoutes = [
   ['keychain', 'keychain', 'Specify the hardware and finish and whether each unit is a loose component or an assembled keychain.'],
   ['jewelry-accessories', 'jewelry-accessories', 'List the hardware size, finish, attachment type and pieces per pack.'],
 ];
+const projectGuides = new Map([
+  ...['resin-charms', 'p-rw25888', 'p-rw25840'].map(page => [page + '.html', ['guide-decoden-supplies.html#paired-resin-kit', 'Compare loose and paired shell-and-starfish kit prices']]),
+  ...['keychain', 'p-cdk080', 'p-cdk001890'].map(page => [page + '.html', ['guide-buy-keychains-in-bulk.html#retail-keychain-order', 'Compare loose wire rings and carded keychain orders']]),
+]);
 const routeByPage = new Map();
 for (const [category, slug, advice] of buyingRoutes) {
   routeByPage.set(slug + '.html', { advice });
@@ -125,7 +129,9 @@ for (const name of htmlFiles) {
     if (marker < 0) throw new Error('Missing buying guide placement on ' + name);
     const sectionEnd = marker + '</section>'.length;
     const label = route.sku ? 'Ordering ' + htmlEscape(route.sku) + ' in bulk?' : 'Planning a wholesale order?';
-    const note = '<aside class="container guide-note" aria-label="Wholesale ordering"><p><strong>' + label + '</strong> ' + route.advice +
+    const project = projectGuides.get(name);
+    const projectLink = project ? ' <a href="' + project[0] + '">' + project[1] + ' →</a>' : '';
+    const note = '<aside class="container guide-note" aria-label="Wholesale ordering"><p><strong>' + label + '</strong> ' + route.advice + projectLink +
       ' <a href="resources.html#wholesale-order">Compare pricing, sample approval and delivery dates →</a></p></aside>';
     html = html.slice(0, sectionEnd) + note + html.slice(sectionEnd);
   }
