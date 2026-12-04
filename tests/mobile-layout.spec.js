@@ -22,7 +22,7 @@ test('bulk keychain guide compares finished items and components with exact inqu
   for (const width of [375,1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(baseURL + '/resources.html');
-    await page.locator(`a[href="${guide.slice(1)}"]`).click();
+    await page.getByRole('link', { name: 'Read the bulk keychain buying guide →', exact: true }).click();
     await expect(page.locator('h1')).toHaveText('Where to Buy Keychains in Bulk: Finished Styles & DIY Supplies');
     await expect(page.locator('[data-guide-sku]')).toHaveCount(4);
     for (const sku of ['CDK001890','CDK26017','CDK070','YA425']) {
