@@ -37,7 +37,9 @@ def git_date(path: Path) -> str:
         capture_output=True,
         text=True,
     ).stdout.strip()
-    return committed or TODAY
+    if not committed:
+        raise ValueError(f"No commit date for {rel}")
+    return committed
 
 
 def patch_block(match: re.Match[str]) -> str:
@@ -48,10 +50,21 @@ def patch_block(match: re.Match[str]) -> str:
     path = source_file(loc.group(1))
     if not path.exists():
         raise FileNotFoundError(f"Sitemap URL has no local page: {loc.group(1)}")
-    return re.sub(r"<lastmod>[^<]+</lastmod>", f"<lastmod>{git_date(path)}</lastmod>", block, count=1)
+    # Published content can change at build time without an edit to its HTML source.
+    def update_date(current: re.Match[str]) -> str:
+        published = dt.date.fromisoformat(current.group(1))
+        source = dt.date.fromisoformat(git_date(path))
+        return f"<lastmod>{max(published, source).isoformat()}</lastmod>"
+
+    return re.sub(r"<lastmod>([^<]+)</lastmod>", update_date, block, count=1)
 
 
 def main() -> None:
+    shallow = subprocess.check_output(
+        ["git", "rev-parse", "--is-shallow-repository"], cwd=SITE, text=True
+    ).strip()
+    if shallow == "true":
+        raise SystemExit("Fetch full Git history before refreshing sitemap dates.")
     before = SITEMAP.read_text(encoding="utf-8")
     after = re.sub(r"<url>.*?</url>", patch_block, before, flags=re.S)
     SITEMAP.write_text(after, encoding="utf-8")
