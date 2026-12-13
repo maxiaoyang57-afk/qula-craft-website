@@ -12,7 +12,7 @@ const names = {
 const reviews = {
   czb25784: {
     description: 'CZB25784 bear beads have a 2 mm bottom-center hole. Compare your beadable pen rod, usable length and face orientation before ordering a sample.',
-    summary: 'The hole enters the base of the bear at the center. Its nominal diameter is 2 mm. A rod marked 2 mm may be too tight. Try a sample on your own pen and check the face direction with the end fitting in place.',
+    check: ['Rod clearance', 'A 2 mm rod and a nominal 2 mm hole leave no allowance for size variation. Test the widest part of your rod with a sample before ordering a full run.'],
     facts: { 'Loose Beads Material': null, Usage: 'Beadable pen projects. Check fit on the intended rod.' },
     search: 'resin bear vertical hole bottom center 2 mm pen bead'
   },
@@ -23,7 +23,7 @@ const reviews = {
   },
   cdk074: {
     description: 'Choose a CDK074 heart swivel clasp and key ring by finish, gate clearance and ring size. Request a matched sample for your bag charm assembly.',
-    summary: 'Choose a heart clasp from the photos and mark the matching ring. Measure the thickest part of the loop the clasp must pass over. Ask for the clear opening and ring inside diameter for that design.',
+    check: ['Attachment fit', 'Measure the thickest part of your bag loop. Compare it with the clear gate opening on your chosen clasp, then check that the attached ring turns freely.'],
     facts: { Usage: 'Swivel connection for bag charms and key rings', 'Brand Name': null },
     search: 'heart swivel lobster clasp bag charm connector key ring'
   },
@@ -39,6 +39,7 @@ const reviews = {
     search: 'wooden honey dipper stick 80 mm miniature jar craft kit display'
   },
   rx044: {
+    check: ['Display depth', 'The 40 × 24 mm measurement covers the face. Request a side view and thickness before choosing a shallow display case.'],
     facts: { Feature: null, Application: 'Miniature displays and craft kits. Decorative use only.' },
     search: 'resin tangerine orange citrus slice 40 × 24 mm miniature display craft kit'
   },
@@ -110,8 +111,14 @@ for (const [key, review] of Object.entries(reviews)) {
     assert(html.includes('<p class="pdp-summary">'), page);
     html = html.replace(/<p class="pdp-summary">[^<]*<\/p>/, '<p class="pdp-summary">' + review.summary + '</p>');
   }
-  if (key === 'rx044') html = html.replace('This 40 × 24 mm resin tangerine slice is for decorative displays and craft kits. Not edible.',
-    'Allow a 40 × 24 mm space for one resin tangerine slice. For a shallow display case, confirm the thickness and backing before ordering. Decorative use only. Not edible.');
+  if (review.check) {
+    const [label, note] = review.check;
+    const marker = '<tr><td><b>Availability</b>';
+    assert(html.includes(marker), page);
+    const row = '<tr data-sample-check="' + key + '"><td><b>' + label + '</b></td><td>' + note + '</td></tr>';
+    if (!html.includes('data-sample-check=')) html = html.replace(marker, row + marker);
+    assert(html.includes(row), page);
+  }
   if (pending.has(key)) assert(!html.includes('<b>Material</b></td><td>Resin<'), page);
   assert(!/Compass Keychain|>Anime<|Fireproof|For Necklace Making/.test(html), page);
   edits.set(page, html);
