@@ -113,6 +113,99 @@ for (const [category, slug, advice] of buyingRoutes) {
 }
 if (routeByPage.size !== buyingRoutes.length + priorityProducts.length) throw new Error('Incomplete wholesale buying routes');
 
+// Keep category shortcuts in the static HTML, separate from paginated cards
+// and the mobile "show more" count. Only the five landing pages opt in.
+const selectors = new Map([
+  ['resin-charms.html', [
+    'Choose resin charms by motif',
+    'For a mixed pack, list the pieces you need per design. Check the space on your base and request a back view before choosing an adhesive.',
+    [
+      ['Animals', [['RW001548', 'Flowers & ducks'], ['RW24368', 'Rabbit heads'], ['RW25091', 'Glitter dogs'], ['RW2552', 'Mixed animals'], ['RW26450', 'Pandas']]],
+      ['Desserts', [['RW001724', 'Pastel macarons'], ['RW25966', 'Mini cakes & bread'], ['RW25002', 'Scoop cupcakes'], ['RW26718', 'Chocolate bowls'], ['RW4827', 'Chocolate bars']]],
+      ['Flowers', [['RW25910', 'Green flowers'], ['RW25257', '20 mm roses'], ['RW21136', 'Iridescent roses'], ['RW26673', 'Flower bouquets'], ['RW188', 'Tiny roses']]],
+      ['Decorative accents', [['RW002817', 'Gradient bows'], ['RW26146', 'Pastel butterflies'], ['RW20793', 'Clear hearts'], ['RW25574', 'Glitter snowflakes'], ['RW26167', 'Heart coffee cups']]],
+    ],
+  ]],
+  ['polymer-clay-sprinkles.html', [
+    'Which slice size fits your pack?',
+    'Compare the pattern with the clear area of your pouch. A 500 g bag gives 100 portions of 5 g before packing losses. For a custom mix, specify grams per design.',
+    [['YX3392', '5 mm green lime'], ['YX006', '6 mm red, pink & white hearts'], ['YX100', 'Approx. 10–12 mm mixed fruit']],
+  ]],
+  ['acrylic-beads.html', [
+    'Match the bead hole to your cord',
+    'YA855 has an approximately 2 mm hole. For the heart and star, send the widest measurement of your cord tip and ask for a threading check. Include any doubled strands in the test.',
+    [['YA855', '14 mm round bead with hearts'], ['YA445', '22 mm pink printed heart'], ['YH083', '23 × 14 mm star']],
+  ]],
+  ['slime-charms.html', [
+    'Plan the contents of each slime kit',
+    'A 500 g bag of the sea mix yields 125 portions of 4 g before packing losses. Need one tail per kit? Confirm the tail count separately. For complete kits, list the tools and containers you want included.',
+    [['SLM10058', 'Sea mix by weight'], ['SLM612', 'Mermaid tails & pearls'], ['SLM600', 'Kit with tools & containers']],
+  ]],
+  ['keychain.html', [
+    'How many bags make 100 pieces?',
+    'For 100 pieces of one design, compare one 100-piece bag of loose rings with ten 10-piece bags of either clasp option. These are packing examples. Confirm the order minimum and assembly separately.',
+    [['CDK070', '30 mm loose split rings'], ['CDK5001-2', 'Rings with chain & clasp'], ['CDK26017', 'Tree charms with clasps']],
+  ]],
+]);
+const selectorStyle = `<style>
+#catalog-start{scroll-margin-top:120px}
+.q-pick{margin:24px auto;padding:clamp(16px,3vw,32px);background:#f2f8f6;border:1px solid #d6e7e2;border-radius:18px;color:#173f3a}
+.q-pick h2{margin:0;font-size:clamp(21px,2vw,28px);line-height:1.25;letter-spacing:-.02em}
+.q-pick p{margin:10px 0 16px;max-width:95ch;line-height:1.55;font-size:15px}
+.q-pick a{color:#096451;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a0c4ba}
+.q-pick a:hover,.q-pick a:focus-visible{color:#103934;text-decoration-color:currentColor}
+.q-pick-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:15px;line-height:1.35}
+.q-pick-list.groups{grid-template-columns:repeat(4,minmax(0,1fr))}
+.q-pick-list>div,.q-pick-list>a{background:white;border-radius:12px;padding:14px}
+.q-pick-list>div a{display:block;padding:6px 0}
+.q-pick h3{font-size:16px;line-height:1.3;margin:0 0 5px}
+.q-pick-list>a{display:flex;align-items:center;gap:12px;font-weight:600}
+.q-pick-list img{width:54px;height:54px;object-fit:contain;border-radius:8px}
+.q-pick small{display:block;font-size:13px;margin-top:4px}
+.q-pick-links{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:16px;font-size:14px;line-height:1.5}
+.q-pick-links a:first-child{font-weight:700}
+@media(max-width:850px){.q-pick-list{grid-template-columns:1fr}.q-pick-list.groups{grid-template-columns:repeat(2,minmax(0,1fr))}.q-pick-list{gap:8px}.q-pick-list>div,.q-pick-list>a{padding:10px}.q-pick-list>div a{padding:9px 0}.q-pick-list img{width:42px;height:42px}}
+@media(max-width:370px){.q-pick-list.groups{grid-template-columns:1fr}}
+</style>`;
+function renderSelector(name, projectLink, html) {
+  const [title, advice, choices] = selectors.get(name);
+  const grouped = name === 'resin-charms.html';
+  const slug = buyingRoutes.find(([, page]) => page + '.html' === name)[0];
+  const products = catalog.categories.find(c => c.slug === slug).products;
+  const seen = new Set();
+  function link([sku, label]) {
+    const item = products.find(p => p.sku === sku);
+    if (!item || item.pdp !== 'p-' + sku.toLowerCase() + '.html' || seen.has(sku) ||
+        !htmlFiles.includes(item.pdp) || (!grouped && (!item.image || !html.includes(item.pdp)))) {
+      throw new Error('Check category selection: ' + name + ' / ' + sku);
+    }
+    seen.add(sku);
+    const body = grouped ? htmlEscape(label) :
+      `<img loading="lazy" width="54" height="54" alt="" src="${htmlEscape(item.image)}"><span>${htmlEscape(label)}<small>${sku}</small></span>`;
+    return `<a href="${item.pdp}">${body}</a>`;
+  }
+  const items = grouped ? choices.map(([heading, group]) =>
+    `<div><h3>${htmlEscape(heading)}</h3>${group.map(link).join('')}</div>`).join('') : choices.map(link).join('');
+  if (seen.size !== (grouped ? 20 : 3)) throw new Error('Incomplete category selection: ' + name);
+  return `<aside class="container q-pick" aria-label="Wholesale ordering">
+    <h2>${htmlEscape(title)}</h2><p>${htmlEscape(advice)}</p>
+    <div class="q-pick-list${grouped ? ' groups' : ''}">${items}</div>
+    <div class="q-pick-links"><a href="#catalog-start">Browse the catalog ↓</a>${projectLink}
+    <a href="resources.html#wholesale-order">Compare pricing, sample approval and delivery dates →</a></div></aside>`;
+}
+
+// Date of the selector release. Preserve later sitemap updates.
+const mapPath = path.join(out, 'sitemap.xml');
+let sitemap = await fs.readFile(mapPath, 'utf8');
+for (const name of selectors.keys()) {
+  const prefix = '<loc>https://www.qulacrafts.com/' + name + '</loc><lastmod>';
+  const start = sitemap.indexOf(prefix) + prefix.length;
+  const date = sitemap.slice(start, start + 10);
+  if (!sitemap.includes(prefix) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Check sitemap date: ' + name);
+  if (date < '2026-12-13') sitemap = sitemap.slice(0, start) + '2026-12-13' + sitemap.slice(start + 10);
+}
+await fs.writeFile(mapPath, sitemap);
+
 const htmlFiles = entries.filter(e => e.isFile() && e.name.endsWith('.html')).map(e => e.name);
 const resinSource = await fs.readFile(path.join(out, 'resin-charms.html'), 'utf8');
 const resinPages = buildResinPages(await renderResinCardSpecs(root, resinSource));
@@ -133,9 +226,16 @@ for (const name of htmlFiles) {
     const label = route.sku ? 'Ordering ' + htmlEscape(route.sku) + ' in bulk?' : 'Planning a wholesale order?';
     const project = projectGuides.get(name);
     const projectLink = project ? ' <a href="' + project[0] + '">' + project[1] + ' →</a>' : '';
-    const note = '<aside class="container guide-note" aria-label="Wholesale ordering"><p><strong>' + label + '</strong> ' + route.advice + projectLink +
+    let note = '<aside class="container guide-note" aria-label="Wholesale ordering"><p><strong>' + label + '</strong> ' + route.advice + projectLink +
       ' <a href="resources.html#wholesale-order">Compare pricing, sample approval and delivery dates →</a></p></aside>';
+    if (selectors.has(name)) {
+      const grid = '<div class="product-grid compact"';
+      if (html.indexOf(grid) < sectionEnd || html.includes('id="catalog-start"')) throw new Error('Check catalog jump: ' + name);
+      note = renderSelector(name, projectLink, html);
+      html = html.replace(grid, grid + ' id="catalog-start"');
+    }
     html = html.slice(0, sectionEnd) + renderBuyingBrief(name, html) + note + html.slice(sectionEnd);
+    if (selectors.has(name)) html = html.replace('</head>', selectorStyle + '</head>');
   }
 
   html = html.replace(/\bhref=(["'])([^"']+)\1/gi, (all, quote, url) => {
