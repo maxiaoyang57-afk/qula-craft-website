@@ -1,5 +1,5 @@
 // Render reviewed public fields after the marketplace search import and before SEO validation.
-// The original pdp-data rows, category assignments, SKUs and quote routing remain intact.
+// Preserve product identity, categories and quote routing while resolving legacy import conflicts.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -156,6 +156,141 @@ for (const [key, review] of Object.entries(reviews)) {
   if (review.description) assert(html.includes('name="description" content="' + sync(copy[key].metaDescription) + '"'), page);
   if (miniatures.has(key)) assert(html.includes('Miniature Charms · SKU '), page);
 }
+// Catalog review, 2026-12-13. Match imported values before changing a field.
+// Preserve the source listing in git, never infer dimensions from a grid or a photo.
+const fitChecks = {
+  czb001023: 'For stacked cake beads, ask for the hole diameter and the distance through each layer along the rod.',
+  czb001070: 'Choose a dessert shape and request its hole diameter. Check which way the face turns on your pen.',
+  czb001890: 'For a fruit mix, confirm the smallest hole diameter across the selected shapes before choosing a rod.',
+  czb23047: 'Ask for the hole diameter and the height of the chosen animal design along the pen shaft.',
+  czb23106: 'Check the biscuit bead hole diameter and whether the decorated side faces out on the assembled pen.',
+  czb25131: 'For a bread assortment, confirm the hole diameter and the space each shape takes between spacers.',
+  czb25705: 'The outside size of the cat does not specify its hole diameter. Request a measurement through the body.',
+  czb25847: 'Ask for the hole diameter of each bread shape and compare the widest part of your pen rod.',
+  czb25849: 'For a mixed chocolate set, check hole diameter and direction separately for each design.',
+  czb25897: 'Check the hole diameter and the top-to-bottom length of each apple design against your pen hardware.',
+  czb26022: 'Select the holiday figures first. Ask for the smallest hole diameter in that mix and a photo on a rod.',
+  czb26127: 'For a cup bead, check the hole diameter through both lid and base before choosing a pen.',
+  czb26272: 'Ask for the hole diameter and rod length needed to keep the dog design clear of the pen cap.',
+  czb26274: 'Confirm the puppy bead hole diameter and whether its base sits flat against your chosen spacer.',
+  czb26286: 'Check the hole diameter and the width across the wings to allow room beside the pen clip.',
+  czb26323: 'Confirm whether the selected dog has a through hole. If so, request its direction and diameter.',
+  czb26353: 'Check the hole diameter and allow room for the scarf when comparing adjacent beads on your rod.',
+  czb26436: 'Request the duck bead hole diameter and a side view showing the clearance above the head.',
+  rw21805: 'For a candy corn stack, confirm the hole diameter and which end faces the pen tip.'
+};
+const corrections = {
+  cdk879: { Application: [/^Protection, Waterproof, Fireproof, .*Advertising$/, null],
+    Material: [/^Plastic$/, 'Confirm the charm material with a sample before ordering.'] },
+  cdk3080: { 'Product Type': [/^Painting$/, 'Fruit charms with lobster clasps'] },
+  rw21072: { 'Product Type': [/^Painting$/, 'Bear flatbacks'] },
+  rw22741: { 'Product Type': [/^Painting$/, 'Frog flatbacks'] },
+  rw994: { 'Product Type': [/^Painting$/, 'Strawberry cabochons'] },
+  rx823: { 'Product Type': [/^Painting$/, 'Miniature potato chip models'] },
+  slm671: { 'Product Type': [/^Badge & Emblem$/, 'Flower and leaf clay pieces'] },
+  ma109: { Style: [/^Anime$/, null] }
+};
+for (const key of ['cdk002925-1','cdk003235','ma012','ma118','ma127']) {
+  corrections[key] = { Feature: [/^Waterproof$/, null] };
+}
+const details = data('pdp-data');
+const byKey = new Map(details.map(d => [d.assetKey, d]));
+const changed = new Set([...Object.keys(corrections), ...Object.keys(fitChecks)]);
+const current = file => edits.get(file) ?? read(file);
+const revisedTitle = 'Ice Cream Cone Keychains for Bags';
+const formerTitle = 'Ice Cream Cone Resin Keychains';
+const aliases = new Map();
+for (const [page, product] of active) {
+  const key = page.slice(2, -5);
+  const row = byKey.get(key);
+  assert.equal(row?.sku, product.sku, page);
+  const id = product.alibabaProductId;
+  if (id) {
+    if (!aliases.has(id)) aliases.set(id, []);
+    aliases.get(id).push(key);
+  }
+  let html = current(page);
+  const specs = row.specs;
+  if (changed.has(key)) {
+    const marker = '<tr><td><b>Availability</b>';
+    assert(html.includes(marker) && html.includes('sku=' + product.sku), page);
+    for (const [field, [oldValue, value]] of Object.entries(corrections[key] ?? {})) {
+      const label = '<tr><td><b>' + field + '</b></td><td>';
+      const original = specs[field];
+      if (original != null && original !== value) {
+        assert(oldValue.test(original), 'Recheck supplier record ' + key + ' ' + field);
+        const before = label + original.replaceAll('&', '&amp;') + '</td></tr>';
+        assert(html.includes(before), 'Recheck visible field ' + key + ' ' + field);
+        html = html.replace(before, value ? label + value + '</td></tr>' : '');
+        if (value) specs[field] = value;
+        else delete specs[field];
+      }
+      assert(value ? html.includes(label + value + '</td></tr>') : !html.includes(label), page);
+    }
+    if (fitChecks[key]) {
+      const note = '<tr data-fit-review="' + key + '"><td><b>Before sampling</b></td><td>' + fitChecks[key] + '</td></tr>';
+      assert(!Object.keys(specs).some(f => /\bhole\b|bore/i.test(f)), 'Revisit fit note ' + key);
+      if (!html.includes('data-fit-review=')) html = html.replace(marker, note + marker);
+      assert(html.includes(note), page);
+    }
+    edits.set(page, html);
+  }
+  // Align stale import-only values with their already reviewed public specification.
+  if (key === 'cdk001208' && /Waterproof/.test(specs.Application)) {
+    assert(html.includes('<b>Application</b></td><td>Bag and keychain decoration<'));
+    specs.Application = 'Bag and keychain decoration';
+  }
+  if (key === 'cdk001208') search[page] = 'slipper keychain lobster clasp bag decoration';
+  if (key === 'cdk879') {
+    search[page] = 'ice cream cone keychain bag charm';
+    assert([formerTitle, revisedTitle].includes(product.title), 'Recheck CDK879 title');
+    row.titleFull = row.pageTitle = revisedTitle;
+    row.metaTitle = revisedTitle + ' | CDK879';
+  }
+  if (reviews[key]) {
+    const updates = { ...reviews[key].facts };
+    if (miniatures.has(key)) Object.assign(updates, { Feature: null, Application: updates.Application ?? null });
+    if (pending.has(key)) {
+      assert(['Resin', 'Confirm the material for the selected sample before ordering.'].includes(specs.Material), key);
+      updates.Material = 'Confirm the material for the selected sample before ordering.';
+      row.titleFull = row.pageTitle = cardNames.get(product.sku);
+      row.metaTitle = row.titleFull + ' | ' + product.sku;
+    }
+    for (const [field, value] of Object.entries(updates)) {
+      if (value === null) delete specs[field];
+      else specs[field] = value;
+    }
+  }
+  if (['Painting','Badge & Emblem'].includes(specs['Product Type'])) {
+    const published = html.match(/<b>Product Type<\/b><\/td><td>([^<]+)</)?.[1];
+    if (['Resin bead', 'Resin flatback charm'].includes(published)) specs['Product Type'] = published;
+    else if (!published && ['ym109','czb26337'].includes(key)) delete specs['Product Type'];
+  }
+  if (specs.Material === 'Plastic') assert(!/\bresin\b/i.test(product.title) || key === 'cdk879',
+    'Verify material discrepancy: ' + key);
+  assert(!/\b(?:waterproof|fireproof)\b/i.test(JSON.stringify([specs, search[page], html])), 'Verify performance evidence: ' + key);
+  assert(!/<b>(?:Product Type|Style)<\/b><\/td><td>(?:Painting|Badge &amp; Emblem|Anime)</.test(html), 'Verify classification: ' + key);
+}
+for (const [id, keys] of aliases) {
+  if (keys.length > 1) assert(id === '1600973529263' && keys.sort().join() === 'slm680,yx3531',
+    'Review shared supplier ID: ' + keys.join());
+}
+const rename = s => s.replaceAll(formerTitle, revisedTitle)
+  .replaceAll(encodeURIComponent(formerTitle), encodeURIComponent(revisedTitle))
+  .replaceAll(/CDK879 10 pcs Summer Ice Cream Cone Key Chain [^"]+?(?=")/g, 'CDK879 ' + revisedTitle)
+  .replaceAll(/CDK879%2010%20pcs%20Summer%20Ice%20Cream%20Cone%20Key%20Chain%20[^"&]+/g, encodeURIComponent('CDK879 ' + revisedTitle));
+for (const file of [...fs.readdirSync('.').filter(f => f.endsWith('.html')), 'assets/data/product-catalog.json',
+    'assets/data/pdp-copy.json', growthFile, 'llms-full.txt', 'sitemap.xml']) {
+  const original = current(file);
+  if (/cdk879/i.test(original)) edits.set(file, rename(original));
+}
+assert(current('p-cdk879.html').includes('<h1>' + revisedTitle + '</h1>'));
+edits.set('assets/data/pdp-data.json', JSON.stringify(details, null, 2) + '\n');
+edits.set('assets/data/catalog-search-specs.json', JSON.stringify(search));
+edits.set('sitemap.xml', current('sitemap.xml').replace(/(<loc>https:\/\/www\.qulacrafts\.com\/p-([a-z0-9-]+)\.html<\/loc><lastmod>)(\d{4}-\d\d-\d\d)/g,
+  (all, prefix, key, day) => changed.has(key) && day < '2026-12-13' ? prefix + '2026-12-13' : all));
+console.log('Catalog review:', active.size, 'records checked,', changed.size, 'product pages reviewed.');
+
 for (const [file, text] of edits) {
   if (file.endsWith('.json')) JSON.parse(text);
   if (text !== read(file)) fs.writeFileSync(file, text);
