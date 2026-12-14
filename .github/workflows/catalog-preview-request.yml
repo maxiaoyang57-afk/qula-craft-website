@@ -1,0 +1,20 @@
+name: Catalog Preview Request
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+# Signal only. Do not check out PR code or pass artifacts to the trusted workflow.
+permissions: {}
+
+jobs:
+  request:
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'products/monica-batch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Requesting trusted catalog preview verification"
