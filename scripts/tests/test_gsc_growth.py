@@ -54,7 +54,17 @@ class GrowthTests(unittest.TestCase):
     for dest in re.findall(r'href="([^"]+)"',block):self.assertTrue((ROOT/dest).is_file(),(path.name,dest))
  def test_protected_sources(self):
   baseline=json.loads((ROOT/'docs/gsc-growth-baseline-20261130.json').read_text())
-  for name,sha in baseline['files'].items():self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),sha)
+  # Keep the Nov 30 snapshot immutable. Pin the exact reviewed successor:
+  # #262 RX044, #263 CZB25784, #269 YA445 + 163 catalogIndex shifts.
+  expected=baseline['files'].copy()
+  pdp='assets/data/pdp-data.json'
+  self.assertEqual(expected[pdp],'fec8e5c071ac47fd91b67cd4d3f15812ad9d865d4bea587e816df8b919cb97a0')
+  expected[pdp]='6079912af86c487166bbbd48e266cf27ea86cced8cedac02c4a01578ab2cf9fc'  # aadabd8
+  for name,sha in expected.items():
+   with self.subTest(source=name):
+    self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),sha)
   cat=json.loads((ROOT/'assets/data/product-catalog.json').read_text())
-  self.assertEqual(sorted(p['pdp'] for c in cat['categories'] for p in c['products']),baseline['publicPages'])
+  pages=[p['pdp'] for c in cat['categories'] for p in c['products']]
+  self.assertNotIn('p-ya445.html',baseline['publicPages'])
+  self.assertEqual(sorted(pages),sorted(baseline['publicPages']+['p-ya445.html']))
 if __name__=='__main__':unittest.main()
