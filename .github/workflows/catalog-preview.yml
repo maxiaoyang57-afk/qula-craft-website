@@ -1,9 +1,10 @@
 name: Catalog Preview Acceptance
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [Catalog Preview Request]
+    types: [completed]
+    branches: ['products/monica-batch*']
   workflow_dispatch:
     inputs:
       pull_request:
@@ -13,18 +14,55 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: catalog-preview-${{ github.event.pull_request.number || inputs.pull_request }}
-  cancel-in-progress: true
-
 jobs:
-  preview:
+  select:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-      (!github.event.pull_request.draft &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       startsWith(github.event.pull_request.head.ref, 'products/monica-batch')))
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.path == '.github/workflows/catalog-preview-request.yml' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      number: ${{ steps.select.outputs.number }}
+    steps:
+      - name: Match the requesting head to one current non-draft product PR
+        id: select
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          MANUAL_PR: ${{ inputs.pull_request }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            number=$MANUAL_PR
+          else
+            [[ "$BRANCH" =~ ^products/monica-batch[0-9]+-[0-9]{8}$ ]] || exit 0
+            [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+            # Ignore stale, closed or ambiguous requests. Never read PR artifacts.
+            number=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" |
+              jq -r --arg repo "$GITHUB_REPOSITORY" --arg ref "$BRANCH" --arg sha "$HEAD_SHA" '
+                map(select(.draft == false and .head.repo.full_name == $repo and
+                  .head.ref == $ref and .head.sha == $sha)) |
+                if length == 1 then .[0].number else empty end')
+            [[ -n "$number" ]] || exit 0
+          fi
+          [[ "$number" =~ ^[1-9][0-9]*$ ]]
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+  preview:
+    needs: select
+    if: needs.select.outputs.number != ''
+    concurrency:
+      group: catalog-preview-${{ needs.select.outputs.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     environment: catalog-preview
@@ -35,8 +73,8 @@ jobs:
       head: ${{ steps.resolve.outputs.head }}
     env:
       GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
-      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ needs.select.outputs.number }}
+      EXPECTED_HEAD: ${{ github.event.workflow_run.head_sha }}
     steps:
       # This is the trusted base commit. Never check out or run code from the product PR.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
