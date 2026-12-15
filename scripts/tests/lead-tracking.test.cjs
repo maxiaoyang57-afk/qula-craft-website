@@ -257,6 +257,8 @@ test('shortlist selection links the confirmed inquiry to a consented catalog SKU
     assert.equal((await buyingClicks(page)).at(-1).params.link_location, 'catalog_shortlist');
     await page.goto(origin + '/p-yx076.html');
     await page.locator('.pdp-cta a.btn-primary').click();
+    // The field exists before the parser reaches quote-v2.js on a slow load.
+    await page.waitForLoadState('domcontentloaded');
     assert.equal(await page.locator('#hiddenSku').inputValue(), 'YX076');
     assert.equal(await fillAndSubmit(page), true);
     await page.waitForFunction(() => window.__nativePosts.length === 1);

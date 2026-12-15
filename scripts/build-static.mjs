@@ -194,15 +194,61 @@ function renderSelector(name, projectLink, html) {
     <a href="resources.html#wholesale-order">Compare pricing, sample approval and delivery dates →</a></div></aside>`;
 }
 
+// The search grid is populated by JS. Keep these sample orders and the
+// corresponding product advice available in the initial HTML as well.
+const orderExamples = new Map([
+  ['p-rw25891.html', {
+    facts: ['12 × 10 mm', '100 pcs/bag'],
+    link: 'Mini pizza cabochons · RW25891',
+    label: 'Count pieces per kit',
+    summary: 'For 120 miniature food kits with two pizzas each, compare 240 loose pieces with three full bags of 100.',
+    advice: 'Three bags give 300 pieces, leaving 60 after packing 120 pairs. Before choosing a tray insert, ask for a ruler photo showing which edges measure 12 and 10 mm, plus a back view for mounting.'
+  }],
+  ['p-ma064.html', {
+    facts: ['Polyester', '500 g/opp bag'],
+    link: '3D rhombus sequins · MA064',
+    label: 'Weigh the sample pouch',
+    summary: 'A 500 g bag of polyester sequins gives 100 portions at 5 g each before handling losses.',
+    advice: 'Weigh one 5 g sample in your own pouch and check how the raised shapes sit below the seal. For 100 pouches, 500 g covers the target weight exactly. Allow extra for sampling and ask for separate bulk and filling costs.'
+  }],
+  ['p-slm707.html', {
+    facts: ['green-hat clay slices', 'resin bottle decorations'],
+    link: 'Hat and bottle slime mix · SLM707',
+    label: 'Check the mix by component',
+    summary: 'For one resin bottle per kit, confirm the bottle count separately from the weight of the green hat pieces.',
+    advice: 'For 60 jars with one bottle each, ask for 60 bottles and specify the hat topping by weight. A sample bag can show the design mix, but its total weight alone cannot confirm the number of bottles. Ask whether counted bottles can be packed separately.'
+  }]
+]);
+function addOrderExample(name, html) {
+  if (name === 'products.html') {
+    const section = /<section class="section section-soft"><div class="container"><div class="section-head"><span class="eyebrow">Category Strategy<\/span>[\s\S]*?<\/section>/;
+    if (!section.test(html)) throw new Error('Review the order comparison placement');
+    const cards = Array.from(orderExamples, ([url, item]) =>
+      '<div><h3>' + item.label + '</h3><p>' + item.summary + '</p><a class="text-link" href="' + url + '">' + item.link + ' →</a></div>');
+    return html.replace(section, '<section class="section section-soft"><div class="container"><div class="section-head"><span class="eyebrow">Sample orders</span><h2>How much should I order for each kit?</h2><p>Use the piece count, fill weight or mix breakdown to compare supplier quotes.</p></div><div class="strategy-grid">' + cards.join('') + '</div></div></section>');
+  }
+  const item = orderExamples.get(name);
+  if (!item) return html;
+  const route = routeByPage.get(name);
+  if (!route?.sku || item.facts.some(fact => !html.includes(fact))) throw new Error('Review order example for ' + name);
+  route.advice = item.advice;
+  const expected = priorityProducts.find(p => p.key === name.slice(2, -5))?.metaDescription;
+  if (!expected || !html.includes('name="description" content="' + htmlEscape(expected) + '"')) {
+    throw new Error('Review order example metadata for ' + name);
+  }
+  return html;
+}
+
 // Date of the selector release. Preserve later sitemap updates.
 const mapPath = path.join(out, 'sitemap.xml');
 let sitemap = await fs.readFile(mapPath, 'utf8');
-for (const name of selectors.keys()) {
+for (const name of [...selectors.keys(), 'products.html', ...orderExamples.keys()]) {
   const prefix = '<loc>https://www.qulacrafts.com/' + name + '</loc><lastmod>';
   const start = sitemap.indexOf(prefix) + prefix.length;
   const date = sitemap.slice(start, start + 10);
   if (!sitemap.includes(prefix) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Check sitemap date: ' + name);
-  if (date < '2026-12-13') sitemap = sitemap.slice(0, start) + '2026-12-13' + sitemap.slice(start + 10);
+  const changed = selectors.has(name) ? '2026-12-13' : '2026-12-15';
+  if (date < changed) sitemap = sitemap.slice(0, start) + changed + sitemap.slice(start + 10);
 }
 await fs.writeFile(mapPath, sitemap);
 
@@ -218,6 +264,7 @@ for (const name of htmlFiles) {
   const file = path.join(out, name);
   let html = resinPages.get(name) ?? await fs.readFile(file, 'utf8');
   const before = Buffer.byteLength(html);
+  html = addOrderExample(name, html);
   const route = routeByPage.get(name);
   if (route) {
     const marker = html.indexOf('</section>', html.indexOf('<main'));
@@ -284,5 +331,28 @@ for (const name of htmlFiles) {
   html = await minify(html, { collapseWhitespace: true, conservativeCollapse: true, removeComments: true, minifyCSS: true, minifyJS: false });
   await fs.writeFile(file, html);
   savings.html.before += before; savings.html.after += Buffer.byteLength(html); savings.html.files++;
+}
+// Test sitemap discovery on three generated listings only. Keep the matched
+// product-link cohorts and the comparison pages (15, 20, 21) out of this change.
+// These pages are built from the current catalog, so never invent a lastmod.
+const discoveryPages = [4, 16, 22];
+const additions = [];
+for (const number of discoveryPages) {
+  const name = 'resin-charms-page-' + number + '.html';
+  if (!resinPages.has(name)) continue;
+  const page = await fs.readFile(path.join(out, name), 'utf8');
+  const url = 'https://www.qulacrafts.com/' + name;
+  if (!page.includes('<link rel="canonical" href="' + url + '"') ||
+      !page.includes('<meta name="robots" content="index,follow">') ||
+      !page.includes('<article class="product-card"')) {
+    throw new Error('Check resin listing before publishing: ' + name);
+  }
+  const loc = '<loc>' + url + '</loc>';
+  if (!sitemap.includes(loc)) additions.push('  <url>' + loc + '</url>');
+}
+if (additions.length) {
+  if (!sitemap.includes('</urlset>')) throw new Error('Missing sitemap closing tag');
+  sitemap = sitemap.replace('</urlset>', additions.join('\n') + '\n</urlset>');
+  await fs.writeFile(mapPath, sitemap);
 }
 console.log(JSON.stringify({ output: 'dist', savings }, null, 2));

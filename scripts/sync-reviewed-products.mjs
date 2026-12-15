@@ -66,6 +66,22 @@ const active = new Map(catalog.categories.flatMap(c => c.products.map(p => [p.pd
 const growthFile = 'scripts/data/gsc-growth-177-20261130.json';
 const replace = new Map();
 const cardNames = new Map();
+// Keep the order examples' descriptions aligned across product HTML, the
+// reviewed PDP copy, AI text and the 177-product search manifest.
+const orderDescriptions = {
+  rw25891: 'Compare RW25891 triangular resin pizza cabochons for miniature food kits. Check the 12 × 10 mm size reference, back surface and 100-piece bag count.',
+  ma064: 'Plan 5 g retail pouches from a 500 g bag of MA064 polyester rhombus sequins. Compare bulk and portioned packing for craft kits.',
+  slm707: 'Source SLM707 green hat polymer clay pieces and resin bottle decorations for St. Patrick’s Day slime kits. Ask for a bottle count per pack.',
+};
+for (const [key, description] of Object.entries(orderDescriptions)) {
+  const record = copy[key];
+  assert.equal(record.sku, key.toUpperCase());
+  const fallback = record.displayTitle + '. SKU ' + record.sku + '. Request current packing, selection and wholesale quotation.';
+  assert([fallback, description].includes(record.metaDescription), 'Review revised order copy for ' + key);
+  replace.set(fallback, description);
+  replace.set(fallback.replaceAll("'", '&#x27;'), description);
+}
+
 for (const [key, review] of Object.entries(reviews)) {
   const page = 'p-' + key + '.html';
   const sku = key.toUpperCase();
