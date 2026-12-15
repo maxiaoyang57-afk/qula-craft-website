@@ -16,7 +16,7 @@ function touchSitemap(xml, file) {
   return date < changed ? xml.slice(0, start) + entry.replace('<lastmod>' + date, '<lastmod>' + changed) + xml.slice(end) : xml;
 }
 
-// Generate assets for the two approved source pages before fingerprinting.
+// Verify the planner and add its styles before fingerprinting.
 // The quote form, product references and resin listing schedule are unchanged.
 export async function addPenKitPlanner(out) {
   const read = file => fs.readFile(path.join(out, file), 'utf8');
@@ -33,7 +33,7 @@ export async function addPenKitPlanner(out) {
       throw new Error('Recheck the planner link, reference pack and opening for ' + sku);
     }
   }
-  await write('assets/js/pen-kit-planner.js', client);
+  await fs.access(path.join(out, 'assets/js/pen-kit-planner.js'));
   await fs.appendFile(path.join(out, 'assets/css/pen-bead-guide.css'), css);
   await write('sitemap.xml', touchSitemap(touchSitemap(await read('sitemap.xml'), guide), application));
 }
@@ -71,82 +71,4 @@ const css = `
 .pen-plan .pp-notes p{font-size:14px;line-height:1.64;margin:0}
 @media(max-width:940px){.pp-work{grid-template-columns:1fr}.pp-counts{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:680px){.pp-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 9px}.pp-counts label{font-size:12px;display:flex;flex-direction:column;justify-content:space-between}.pen-plan .pp-notes{grid-template-columns:1fr}.pen-plan h3{font-size:17px}.pp-row{align-items:flex-start;flex-direction:column;gap:6px}.pen-plan .pp-row p{display:flex;align-items:center;gap:6px 12px;text-align:left;flex-wrap:wrap}.pp-row strong{font-size:15px}.pp-head{flex-wrap:wrap}.pen-plan{scroll-margin-top:88px}.pen-plan h2{font-size:27px}}
-`;
-
-const client = String.raw`// The two catalog examples are sold in 100-piece reference bags.
-// Quantities never determine sample fit, design availability or MOQ.
-(() => {
-  const block = document.getElementById('pen-kit-planner');
-  if (!block) return;
-  const find = id => block.querySelector('#pp-' + id);
-  const fields = ['pens', 'spare', 'fox', 'round'].map(find);
-  const quote = find('quote');
-  const status = find('status');
-  const format = n => n.toLocaleString('en-US');
-  const unit = (n, word) => format(n) + ' ' + word + (n === 1 ? '' : 's');
-  const parts = [
-    { id: 'fox', sku: 'CZB26846', pack: 100 },
-    { id: 'round', sku: 'YA855', pack: 100 }
-  ];
-  function update() {
-    const [pens, spare, fox, round] = fields.map(input => input.valueAsNumber);
-    const invalid = fields.find(input => !input.validity.valid || !Number.isSafeInteger(input.valueAsNumber));
-    const empty = !invalid && !fox && !round;
-    for (const input of fields) {
-      input.setAttribute('aria-invalid', String(!input.validity.valid || (empty && fields.indexOf(input) > 1)));
-    }
-    if (invalid || empty) {
-      const message = invalid
-        ? invalid.labels[0].textContent.trim() + ' must be a whole number from ' + invalid.min + ' to ' + format(Number(invalid.max)) + '.'
-        : 'Include at least one bead per pen.';
-      status.textContent = message;
-      status.classList.add('pp-error');
-      find('total').textContent = '—';
-      for (const part of parts) find(part.id + '-result').textContent = '—';
-      quote.hidden = true;
-      quote.removeAttribute('href');
-      return;
-    }
-    const lines = [];
-    const spoken = [];
-    let total = 0;
-    parts.forEach(({ id, sku, pack }, i) => {
-      const needed = (pens + spare) * [fox, round][i];
-      const bags = Math.ceil(needed / pack);
-      const left = bags * pack - needed;
-      const label = document.createElement('strong');
-      label.textContent = bags ? unit(bags, 'bag') : 'Omitted';
-      const detail = bags ? format(needed) + ' needed · ' + format(left) + ' left' : '';
-      find(id + '-result').replaceChildren(label, detail);
-      if (bags) {
-        lines.push(sku + ' ' + unit(bags, 'bag') + ' (' + format(needed) + ' needed)');
-        spoken.push(sku + ' ' + unit(bags, 'bag'));
-      }
-      total += bags;
-    });
-    const batch = unit(pens, 'pen') + (spare ? ' + ' + unit(spare, 'spare set') : '');
-    find('total').textContent = unit(total, 'bag');
-    status.classList.remove('pp-error');
-    status.textContent = batch + ' · ' + spoken.join(' · ');
-    const params = new URLSearchParams({
-      product: 'Pen beads for ' + batch,
-      category: 'Beads for Pens',
-      image: 'assets/images/pen-fit-guide/heart-bead-pen-buying-guide-cover.jpg',
-      application: batch + ' | ' + lines.join(' + '),
-      entry_context: 'guide',
-      entry_title: 'Pen kit bead calculator',
-      entry_page: '/blog-beadable-pen-bead-size-guide.html'
-    });
-    quote.href = 'quote.html#rfq:' + params.toString();
-    quote.hidden = false;
-  }
-  find('reset').addEventListener('click', () => {
-    fields.forEach(input => { input.value = input.defaultValue; });
-    update();
-  });
-  fields.forEach(input => input.addEventListener('input', update));
-  window.addEventListener('pageshow', update);
-  update();
-  block.querySelector('.pp-settings').hidden = false;
-})();
 `;
