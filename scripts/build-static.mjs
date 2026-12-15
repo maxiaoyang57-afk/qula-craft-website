@@ -202,7 +202,6 @@ const orderExamples = new Map([
     link: 'Mini pizza cabochons · RW25891',
     label: 'Count pieces per kit',
     summary: 'For 120 miniature food kits with two pizzas each, compare 240 loose pieces with three full bags of 100.',
-    description: 'Compare RW25891 triangular resin pizza cabochons for miniature food kits. Check the 12 × 10 mm size reference, back surface and 100-piece bag count.',
     advice: 'Three bags give 300 pieces, leaving 60 after packing 120 pairs. Before choosing a tray insert, ask for a ruler photo showing which edges measure 12 and 10 mm, plus a back view for mounting.'
   }],
   ['p-ma064.html', {
@@ -210,7 +209,6 @@ const orderExamples = new Map([
     link: '3D rhombus sequins · MA064',
     label: 'Weigh the sample pouch',
     summary: 'A 500 g bag of polyester sequins gives 100 portions at 5 g each before handling losses.',
-    description: 'Plan 5 g retail pouches from a 500 g bag of MA064 polyester rhombus sequins. Compare bulk and portioned packing for craft kits.',
     advice: 'Weigh one 5 g sample in your own pouch and check how the raised shapes sit below the seal. For 100 pouches, 500 g covers the target weight exactly. Allow extra for sampling and ask for separate bulk and filling costs.'
   }],
   ['p-slm707.html', {
@@ -218,7 +216,6 @@ const orderExamples = new Map([
     link: 'Hat and bottle slime mix · SLM707',
     label: 'Check the mix by component',
     summary: 'For one resin bottle per kit, confirm the bottle count separately from the weight of the green hat pieces.',
-    description: 'Source SLM707 green hat polymer clay pieces and resin bottle decorations for St. Patrick’s Day slime kits. Ask for a bottle count per pack.',
     advice: 'For 60 jars with one bottle each, ask for 60 bottles and specify the hat topping by weight. A sample bag can show the design mix, but its total weight alone cannot confirm the number of bottles. Ask whether counted bottles can be packed separately.'
   }]
 ]);
@@ -235,9 +232,11 @@ function addOrderExample(name, html) {
   const route = routeByPage.get(name);
   if (!route?.sku || item.facts.some(fact => !html.includes(fact))) throw new Error('Review order example for ' + name);
   route.advice = item.advice;
-  const meta = /(<meta (?:name="description"|property="og:description") content=")[^"]*"/g;
-  if (html.match(meta)?.length !== 2) throw new Error('Review descriptions for ' + name);
-  return html.replace(meta, (_, start) => start + htmlEscape(item.description) + '"');
+  const expected = priorityProducts.find(p => p.key === name.slice(2, -5))?.metaDescription;
+  if (!expected || !html.includes('name="description" content="' + htmlEscape(expected) + '"')) {
+    throw new Error('Review order example metadata for ' + name);
+  }
+  return html;
 }
 
 // Date of the selector release. Preserve later sitemap updates.
