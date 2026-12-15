@@ -285,4 +285,27 @@ for (const name of htmlFiles) {
   await fs.writeFile(file, html);
   savings.html.before += before; savings.html.after += Buffer.byteLength(html); savings.html.files++;
 }
+// Test sitemap discovery on three generated listings only. Keep the matched
+// product-link cohorts and the comparison pages (15, 20, 21) out of this change.
+// These pages are built from the current catalog, so never invent a lastmod.
+const discoveryPages = [4, 16, 22];
+const additions = [];
+for (const number of discoveryPages) {
+  const name = 'resin-charms-page-' + number + '.html';
+  if (!resinPages.has(name)) continue;
+  const page = await fs.readFile(path.join(out, name), 'utf8');
+  const url = 'https://www.qulacrafts.com/' + name;
+  if (!page.includes('<link rel="canonical" href="' + url + '"') ||
+      !page.includes('<meta name="robots" content="index,follow">') ||
+      !page.includes('<article class="product-card"')) {
+    throw new Error('Check resin listing before publishing: ' + name);
+  }
+  const loc = '<loc>' + url + '</loc>';
+  if (!sitemap.includes(loc)) additions.push('  <url>' + loc + '</url>');
+}
+if (additions.length) {
+  if (!sitemap.includes('</urlset>')) throw new Error('Missing sitemap closing tag');
+  sitemap = sitemap.replace('</urlset>', additions.join('\n') + '\n</urlset>');
+  await fs.writeFile(mapPath, sitemap);
+}
 console.log(JSON.stringify({ output: 'dist', savings }, null, 2));
