@@ -6,6 +6,7 @@ import { transform } from 'esbuild';
 import { renderResinCardSpecs } from './resin-card-specs.mjs';
 import { buildResinPages } from './resin-pagination.mjs';
 import { categoryBriefs, renderBuyingBrief } from './product-buying-briefs.mjs';
+import { addPenKitPlanner } from './pen-kit-planner.mjs';
 import { minify } from 'html-minifier-terser';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,6 +26,9 @@ for (const entry of entries) {
     });
   }
 }
+
+// Emit the guide, application link and assets before fingerprinting.
+await addPenKitPlanner(out);
 
 // Product selection is transient RFQ form state. Product/PDP URLs stay unchanged;
 // previously shared query links continue to work in quote-v2.js.
