@@ -215,6 +215,32 @@ const changed = new Set([...Object.keys(corrections), ...Object.keys(fitChecks)]
 const current = file => edits.get(file) ?? read(file);
 const revisedTitle = 'Ice Cream Cone Keychains for Bags';
 const formerTitle = 'Ice Cream Cone Resin Keychains';
+// Two independent detail pages. Do not add them to the December 13 cohorts,
+// change card names, or propagate these descriptions into shared navigation.
+const photoChecks = {
+  ma107: {
+    model: 'MO-MA107',
+    fields: {
+      Shape: ['Peach heart shape', 'Fish'],
+      Usage: ['balloon ,Nail art,wedding,sew-on decoration', 'Shaker inserts and stitched craft details']
+    },
+    summary: 'These 5 × 8 mm mixed-color plastic fish sequins have a small opening near the head, visible in photo 2. Check a sample with your needle and thread before ordering.',
+    search: 'Plastic 5 × 8 mm mixed color fish sequins shaker sewing',
+    question: 'How do I choose the right bag size?',
+    answer: 'Weigh the sequins in one approved kit and multiply by the number of kits. For a counted assortment, request a counted sample. Confirm net grams per bag, the color mix and the hole diameter with your quote.'
+  },
+  rw1620: {
+    model: 'MO-RW1620',
+    fields: {
+      Shape: ['Small Insects Cabochon', 'Rounded top, flat back'],
+      'Product Type': ['model', 'Resin flatback']
+    },
+    summary: 'Mini chocolate chip resin flatbacks measure 8 × 12 × 12 mm and come in bags of 100 pieces. Ask for a measured side view and base diameter to check the fit on a phone case.',
+    search: 'Resin chocolate chip flatbacks rounded top flat back 8 × 12 × 12 mm 100 pieces per bag',
+    question: 'How many bags do I need?',
+    answer: 'For 450 pieces, five full bags give 500 pieces. The reference weight is 67 g per 100 pieces. Request the packed weight for freight and confirm the color assortment against your selected photo.'
+  }
+};
 const aliases = new Map();
 for (const [page, product] of active) {
   const key = page.slice(2, -5);
@@ -227,6 +253,28 @@ for (const [page, product] of active) {
   }
   let html = current(page);
   const specs = row.specs;
+  const item = photoChecks[key];
+  if (item) {
+    assert.equal(specs['Model Number'], item.model, page);
+    assert(html.includes('sku=' + product.sku) && html.includes('>' + item.model + '<'), page);
+    for (const [field, [before, after]] of Object.entries(item.fields)) {
+      const cell = value => '<b>' + field + '</b></td><td>' + value + '</td>';
+      assert([before, after].includes(specs[field]), 'Recheck ' + key + ' ' + field);
+      html = html.replace(cell(before), cell(after));
+      assert(html.includes(cell(after)), page);
+      specs[field] = after;
+    }
+    search[page] = item.search;
+    const intro = '<p class="pdp-summary">' + item.summary + '</p>';
+    html = html.replace(/<p class="pdp-summary">[^<]*<\/p>/, intro);
+    assert(html.includes(intro), page);
+    const guide = '<details class="answer-box" data-pack-guide="' + key + '"><summary style="cursor:pointer"><b>' +
+      item.question + '</b></summary><p>' + item.answer + '</p></details>';
+    const marker = '<div class="pdp-cta"';
+    if (!html.includes('data-pack-guide=')) html = html.replace(marker, guide + '\n  ' + marker);
+    assert(html.includes(guide), page);
+    edits.set(page, html);
+  }
   if (changed.has(key)) {
     const marker = '<tr><td><b>Availability</b>';
     assert(html.includes(marker) && html.includes('sku=' + product.sku), page);
